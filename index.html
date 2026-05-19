@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BlazeLife Engine - BlaizGamingIndustries</title>
+    <style>
+        :root {
+            --bg-dark: #090a0f;
+            --panel-bg: #141622;
+            --bit-green: #2ecc71;
+            --bit-blue: #3498db;
+            --bit-red: #e74c3c;
+            --bit-yellow: #f1c40f;
+            --text-main: #ffffff;
+            --text-sub: #7882a4;
+            --border: #23273a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        #app-viewport {
+            width: 100%;
+            max-width: 440px;
+            background-color: var(--bg-dark);
+            height: 92vh;
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* View Management Layout Screens */
+        .app-view {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            background-color: var(--bg-dark);
+        }
+        .app-view.active { display: flex; }
+
+        /* Startup Menu Screen Layout */
+        .start-screen {
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+        }
+        .start-screen h1 { font-size: 42px; font-weight: 900; margin-bottom: 5px; }
+        .start-screen h1 span { color: var(--bit-green); text-shadow: 0 0 15px rgba(46,204,113,0.3); }
+        .branding { color: var(--bit-yellow); font-size: 11px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 40px; }
+        
+        .setup-label { font-size: 13px; font-weight: 800; color: var(--text-sub); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 1px;}
+        .look-selector-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-bottom: 40px; }
+        .look-card {
+            background: var(--panel-bg); border: 2px solid var(--border); border-radius: 12px; padding: 15px 5px; cursor: pointer; transition: all 0.2s;
+        }
+        .look-card.selected { border-color: var(--bit-green); background: #13251b; }
+        .look-emoji { font-size: 28px; display: block; margin-bottom: 5px; }
+        .look-title { font-size: 11px; font-weight: 700; color: #fff; }
+
+        /* Dashboard Header Module - LOCKED STATS */
+        .dash-header {
+            background-color: var(--panel-bg);
+            padding: 16px;
+            border-bottom: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+        .profile-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .profile-name { font-size: 20px; font-weight: 800; }
+        .job-title { font-size: 12px; color: var(--bit-blue); font-weight: 700; text-transform: uppercase; }
+        
+        .cash-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 8px; }
+        .cash-item { font-size: 11px; color: var(--text-sub); font-weight: 700; text-transform: uppercase;}
+        .cash-item b { display: block; font-size: 15px; color: var(--bit-green); margin-top: 2px; }
+
+        .bars-matrix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+        .bar-node { display: flex; flex-direction: column; text-align: left; }
+        .bar-lbl { font-size: 11px; font-weight: 700; color: var(--text-sub); margin-bottom: 4px; text-transform: uppercase; }
+        .bar-track { width: 100%; height: 6px; background-color: #23273a; border-radius: 3px; overflow: hidden; }
+        .bar-fill { height: 100%; width: 50%; background-color: var(--bit-green); transition: width 0.3s ease; }
+
+        /* Inner Diary Area - ONLY THIS SCROLLS */
+        .diary-scrollable {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            background-color: #0b0c12;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .log-node {
+            background: var(--panel-bg); border: 1px solid var(--border); padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.4; border-left: 4px solid var(--bit-blue);
+        }
+        .log-node.birth { border-left-color: var(--bit-yellow); }
+        .log-node.death { border-left-color: var(--bit-red); }
+        .log-node.bad { border-left-color: var(--bit-red); }
+        .log-node.good { border-left-color: var(--bit-green); }
+
+        /* Stationary Action Footer - LOCKED */
+        .fixed-footer {
+            background-color: var(--panel-bg);
+            padding: 14px 16px;
+            border-top: 2px solid var(--border);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .btn-giant {
+            background: linear-gradient(135deg, #2ecc71, #218c53); color: white; border: none; padding: 15px; font-size: 16px; font-weight: 800; border-radius: 30px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .sub-btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .btn-sub { background: #23273a; color: #fff; border: 1px solid var(--border); padding: 10px 2px; font-size: 11px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+
+        /* Universal Menu Drawer Screen Overlays */
+        .menu-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 100; display: none; flex-direction: column; justify-content: flex-end;
+        }
+        .menu-drawer {
+            background: var(--panel-bg); border-top: 3px solid var(--border); border-radius: 20px 20px 0 0; padding: 20px; max-height: 75%; overflow-y: auto; text-align: center;
+        }
+        .drawer-title { font-size: 16px; font-weight: 800; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px; color: var(--bit-yellow); }
+        .drawer-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+        .drawer-btn {
+            background: #1c1e2e; color: #fff; border: 1px solid var(--border); padding: 14px; border-radius: 10px; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; display: flex; justify-content: space-between;
+        }
+        .drawer-btn span { color: var(--bit-green); }
+        .btn-close-drawer { background: var(--bit-red); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 700; width: 100%; cursor: pointer; text-transform: uppercase; font-size: 11px; }
+
+        /* Choice Modal Overlays */
+        .choice-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 200; display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .choice-card { background: var(--panel-bg); border: 2px solid var(--border); border-radius: 16px; padding: 20px; width: 100%; text-align: center; }
+        .choice-emoji { font-size: 40px; margin-bottom: 10px; }
+        .choice-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
+        .choice-desc { font-size: 13px; color: var(--text-sub); margin-bottom: 20px; line-height: 1.4; }
+        .choice-stack { display: flex; flex-direction: column; gap: 8px; }
+        .opt-trigger { background: #23273a; color: #fff; border: 1px solid var(--border); padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="app-viewport">
+        
+        <!-- 1. STARTUP MENU WINDOW -->
+        <div id="view-startup" class="app-view active start-screen">
+            <div class="branding">made by BlaizGamingIndustries</div>
+            <h1>Blaze<span>Life</span></h1>
+            <div style="font-size: 13px; color: var(--text-sub); margin-bottom: 40px;">Text Life Simulator Sandbox</div>
+            
+            <div class="setup-label">Select Starting Appearance Look:</div>
+            <div class="look-selector-grid">
+                <div class="look-card selected" id="look-0" onclick="setLook(0, '🎮 Gamer')">
+                    <span class="look-emoji">🎮</span><span class="look-title">Gamer</span>
+                </div>
+                <div class="look-card" id="look-1" onclick="setLook(1, '😎 Athlete')">
+                    <span class="look-emoji">😎</span><span class="look-title">Athlete</span>
+                </div>
+                <div class="look-card" id="look-2" onclick="setLook(2, '🧠 Scholar')">
+                    <span class="look-emoji">🧠</span><span class="look-title">Scholar</span>
+                </div>
+            </div>
+
+            <button class="btn-giant" style="width: 100%;" onclick="spawnNewLife()">Create Life</button>
+        </div>
+
+        <!-- 2. MAIN CORE GAMEPLAY WINDOW -->
+        <div id="view-gameplay" class="app-view">
+            <!-- STATIONARY ENGINE HEADER -->
+            <div class="dash-header">
+                <div class="profile-row">
+                    <div class="profile-name" id="core-name">Identity Loading...</div>
+                    <div class="job-title" id="core-job">Unemployed</div>
+                </div>
+                <div class="cash-row">
+                    <div class="cash-item">Bank Assets:<b id="core-bank">$0</b></div>
+                    <div class="cash-item">Net Value:<b id="core-net">$0</b></div>
+                </div>
+                <div class="bars-matrix">
+                    <div class="bar-node"><div class="bar-lbl">Happiness</div><div class="bar-track"><div class="bar-fill" id="f-happy"></div></div></div>
+                    <div class="bar-node"><div class="bar-lbl">Health</div><div class="bar-track"><div class="bar-fill" id="f-health"></div></div></div>
+                    <div class="bar-node"><div class="bar-lbl">Smarts</div><div class="bar-track"><div class="bar-fill" id="f-smarts"></div></div></div>
+                    <div class="bar-node"><div class="bar-lbl">Looks</div><div class="bar-track"><div class="bar-fill" id="f-looks"></div></div></div>
+                </div>
+            </div>
+
+            <!-- SCROLLABLE DIARY CORE MIDDLE PANEL -->
+            <div class="diary-scrollable" id="diary-feed-container"></div>
+
+            <!-- STATIONARY NAVIGATION RUNTIME FOOTER -->
+            <div class="fixed-footer">
+                <button class="btn-giant" id="master-age-btn" onclick="processAgeUp()">Age Up (+1 Year)</button>
+                
+                <div class="sub-btn-row">
+                    <button class="btn-sub" onclick="openDrawer('job')">💼 Jobs</button>
+                    <button class="btn-sub" onclick="openDrawer('crime')">🔫 Crime</button>
+                    <button class="btn-sub" onclick="openDrawer('doc')">🏥 Doctor</button>
+                    <button class="btn-sub" onclick="openDrawer('love')">❤️ Dating</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENU MODULE OVERLAY SUB LAYERS -->
+        <div class="menu-overlay" id="menu-overlay-drawer" onclick="closeDrawerOutside(event)">
+            <div class="menu-drawer" id="drawer-card-target">
+                <div class="drawer-title" id="d-title">MENU TITLE</div>
+                <div class="drawer-list" id="d-list"></div>
+                <button class="btn-close-drawer" onclick="closeDrawer()">Back to Life</button>
+            </div>
+        </div>
+
+        <!-- POPUP CHOICE MODAL MODULAR NODE -->
+        <div class="choice-overlay" id="popup-choice-modal">
+            <div class="choice-card">
+                <div class="choice-emoji" id="c-emoji">⚡</div>
+                <div class="choice-title" id="c-title">ALERT SCENARIO</div>
+                <div class="choice-desc" id="c-desc">Description data metrics go here.</div>
+                <div class="choice-stack" id="c-options-stack"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Game state variables
+        let nameFirst = ""; let nameLast = "";
+        let age = 0; let bank = 0; let jobTitle = "Unemployed"; let jobSalary = 0;
+        let happy = 50; let health = 50; let smarts = 50; let looks = 50;
+        let archetypeStr = "🎮 Gamer"; let isDead = false;
+
+        const firstNamesPool = ["Alex", "Jordan", "Taylor", "Morgan", "Sam", "Chris", "Jamie", "Ryan", "Casey"];
+        const lastNamesPool = ["Davis", "Miller", "Wilson", "Anderson", "Taylor", "Thomas", "White"];
+
+        const yearlyPrompts = [
+            { txt: "You entered a high-tier rapid-development coding challenge and won top marks.", stats: { smarts: 8, happy: 10, bank: 200 } },
+            { txt: "You spent your savings upgrading components inside your desktop workstation console setup.", stats: { bank: -150, happy: 15 } },
+            { txt: "You suffered a major case of winter seasonal flu sickness.", stats: { health: -15, happy: -10 } },
+            { txt: "You read multiple library publications regarding asset tracking automation protocols.", stats: { smarts: 12, looks: -2 } },
+            { txt: "You encountered your high school crush at a local cafe house facility, but froze up completely.", stats: { happy: -5 } },
+            { txt: "You stepped into a deep hole on the sidewalk pavement grid and sprained your ankle joint.", stats: { health: -8, happy: -5 } },
+            { txt: "You discovered an anonymous wallet item asset containing liquid currency currency cash bills on the street floor.", stats: { bank: 50 } },
+            { txt: "You stayed awake for 48 hours straight watching network streams and damaged your sleep architecture.", stats: { health: -12, looks: -6 } },
+            { txt: "You won a local athletic tournament prize bracket championship.", stats: { health: 10, happy: 12, looks: 4 } },
+            { txt: "You spent a relaxing weekend trip module out at an environmental wilderness lodge.", stats: { happy: 15, health: 5 } }
+        ];
+
+        const popupScenarios = [
+            {
+                triggerAge: 14, emoji: "🏫", title: "School Suspension Risk", desc: "A classmate wants you to help them hack the high school grading servers to alter test metrics. What do you do?",
+                opts: [
+                    { txt: "Agree and initiate the terminal script exploit.", log: "Hack successful! You bypassed detection, boosting your stats and earning minor cash.", stats: { smarts: 15, happy: 10, bank: 50 } },
+                    { txt: "Refuse the proposal flat out to protect your record.", log: "You walked away. Your metrics stay completely stable and unthreatened.", stats: { happy: 2 } }
+                ]
+            },
+            {
+                triggerAge: 18, emoji: "🚙", title: "The Fast Car", desc: "A local mechanic offers to sell you an unregistered high-speed sports sedan for all your cash savings. Do you accept?",
+                opts: [
+                    { txt: "Buy it instantly and race down the state grid corridor.", log: "You crashed into a power grid node. Your vehicle is totaled and health dropped heavily.", stats: { health: -35, happy: -20, bank: -300 } },
+                    { txt: "Decline and buy a public transit bus pass asset line instead.", log: "Smart move. You safely travel around while hoarding your cash capital assets.", stats: { bank: -20, smarts: 5 } }
+                ]
+            }
+        ];
+
+        function setLook(idx, typeName) {
+            document.querySelectorAll('.look-card').forEach(c => c.classList.remove('selected'));
+            document.getElementById('look-' + idx).classList.add('selected');
+            archetypeStr = typeName;
+        }
+
+        function spawnNewLife() {
+            isDead = false; age = 0; bank = 0; jobTitle = "Unemployed"; jobSalary = 0;
+            happy = rand(60, 95); health = rand(75, 100); smarts = rand(45, 90); looks = rand(45, 90);
+
+            // Apply starting appearance look archetype bonuses
+            if (archetypeStr.includes("Gamer")) smarts += 10;
+            if (archetypeStr.includes("Athlete")) { health += 10; looks += 10; }
+            if (archetypeStr.includes("Scholar")) smarts += 20;
+
+            nameFirst = firstNamesPool[rand(0, firstNamesPool.length - 1)];
+            nameLast = lastNamesPool[rand(0, lastNamesPool.length - 1)];
+
+            document.getElementById('diary-feed-container').innerHTML = "";
+            document.getElementById('view-startup').classList.remove('active');
+            document.getElementById('view-gameplay').classList.add('active');
+
+            document.getElementById('master-age-btn').innerText = "Age Up (+1 Year)";
+            document.getElementById('master-age-btn').setAttribute("onclick", "processAgeUp()");
+
+            writeLog(`Born a male child named ${nameFirst} ${nameLast}. Starting Look Type focus: ${archetypeStr}.`, "birth");
+            syncDashboard();
+        }
+
+        function syncDashboard() {
+            document.getElementById('core-name').innerText = `${nameFirst} ${nameLast} (Age ${age})`;
+            document.getElementById('core-job').innerText = jobTitle;
+            document.getElementById('core-bank').innerText = bank >= 0 ? `$${bank.toLocaleString()}` : `-$${Math.abs(bank).toLocaleString()}`;
+            document.getElementById('core-net').innerText = `$${bank.toLocaleString()}`;
+
+            // Bound clamping calculations operations 
+            happy = Math.max(0, Math.min(100, happy));
+            health = Math.max(0, Math.min(100, health));
+            smarts = Math.max(0, Math.min(100, smarts));
+            looks = Math.max(0, Math.min(100, looks));
+
+            document.getElementById('f-happy').style.width = happy + "%";
+            document.getElementById('f-health').style.width = health + "%";
+            document.getElementById('f-smarts').style.width = smarts + "%";
+            document.getElementById('f-looks').style.width = looks + "%";
+
+            if (health <= 0 && !isDead) killCharacter("critical biological system failure.");
+        }
+
+        function writeLog(message, styleClass = "") {
+            const feed = document.getElementById('diary-feed-container');
+            const node = document.createElement('div');
+            node.className = `log-node ${styleClass}`;
+            node.innerText = `Year ${age}: ${message}`;
+            
+            // Critical layout enhancement: Inserts latest updates right at top without disrupting layout tracking
+            feed.insertBefore(node, feed.firstChild);
+        }
+
+        function processAgeUp() {
+            if (isDead) return;
+            age++;
+
+            // Natural progression adjustments
+            if (jobSalary > 0) bank += jobSalary;
+            if (age > 45) health -= rand(2, 5);
+            if (age > 75) health -= rand(4, 10);
+
+            // 1. Evaluate max timeline threshold parameters checks
+            if (age >= 100 || (age > 80 && rand(1, 100) <= 18)) {
+                killCharacter("advanced structural natural age degradation.");
+                return;
+            }
+
+            // 2. Evaluate high-priority popup scenario modules checkpoints
+            let popupTriggered = false;
+            for (let item of popupScenarios) {
+                if (age === item.triggerAge) {
+                    triggerChoicePopup(item);
+                    popupTriggered = true;
+                    break;
+                }
+            }
+
+            // 3. Fallback to standard timeline database pool logging if no overlay popped
+            if (!popupTriggered) {
+                let card = yearlyPrompts[rand(0, yearlyPrompts.length - 1)];
+                writeLog(card.txt);
+                applyStatsChange(card.stats);
+            }
+
+            syncDashboard();
+        }
+
+        function applyStatsChange(obj) {
+            if (!obj) return;
+            if (obj.happy) happy += obj.happy;
+            if (obj.health) health += obj.health;
+            if (obj.smarts) smarts += obj.smarts;
+            if (obj.looks) looks += obj.looks;
+            if (obj.bank) bank += obj.bank;
+        }
+
+        function triggerChoicePopup(node) {
+            document.getElementById('c-emoji').innerText = node.emoji;
+            document.getElementById('c-title').innerText = node.title;
+            document.getElementById('c-desc').innerText = node.desc;
+
+            const stack = document.getElementById('c-options-stack');
+            stack.innerHTML = "";
+
+            node.opts.forEach(o => {
+                const b = document.createElement('button');
+                b.className = "opt-trigger";
+                b.innerText = o.txt;
+                b.onclick = () => resolvePopupOption(o);
+                stack.appendChild(b);
+            });
+
+            document.getElementById('popup-choice-modal').style.display = "flex";
+        }
+
+        function resolvePopupOption(opt) {
+            document.getElementById('popup-choice-modal').style.display = "none";
+            writeLog(opt.log, opt.stats?.happy > 0 ? "good" : "bad");
+            applyStatsChange(opt.stats);
+            syncDashboard();
+        }
+
+        /* ACTIONS SUB-MENU DRAWER ENGINE COMMANDS */
+        function openDrawer(type) {
+            if (isDead) return;
+            const title = document.getElementById('d-title');
+            const list = document.getElementById('d-list');
+            list.innerHTML = "";
+
+            if (type === 'job') {
+                title.innerText = "💼 Career Department Options";
+                
+                let jobOptions = [
+                    { name: "Apprentice Coder (Requires 60+ Smarts)", salary: 25000, minSmarts: 60 },
+                    { name: "Retail Clerk Clerk", salary: 12000, minSmarts: 0 },
+                    { name: "Warehouse Support Operator", salary: 16000, minSmarts: 0 }
+                ];
+
+                jobOptions.forEach(j => {
+                    const btn = document.createElement('button');
+                    btn.className = "drawer-btn";
+                    btn.innerHTML = `${j.name} <span>+$${j.salary.toLocaleString()}/yr</span>`;
+                    btn.onclick = () => applyForJob(j);
+                    list.appendChild(btn);
+                });
+            }
+            else if (type === 'crime') {
+                title.innerText = "🔫 Underground Crime Panel";
+                
+                let crimeOptions = [
+                    { action: "Pickpocket a local transit traveler", pay: 80, successRate: 70, failMsg: "Caught! You were thrashed by a transit security officer, losing health metrics." },
+                    { action: "Heist a dynamic brick-and-mortar capital bank vault", pay: 8000, successRate: 15, failMsg: "Alarm triggered! You were apprehended by enforcement units and fined heavily." }
+                ];
+
+                crimeOptions.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.className = "drawer-btn";
+                    btn.innerHTML = `${c.action} <span>Risk Level High</span>`;
+                    btn.onclick = () => attemptCrime(c);
+                    list.appendChild(btn);
+                });
+            }
+            else if (type === 'doc') {
+                title.innerText = "🏥 Medical Center Clinic";
+                const btn = document.createElement('button');
+                btn.className = "drawer-btn";
+                btn.innerHTML = `Visit Dr. Smith (General Consultation) <span>Cost: -$100</span>`;
+                btn.onclick = () => runDoctorVisit();
+                list.appendChild(btn);
+            }
+            else if (type === 'love') {
+                title.innerText = "❤️ Companion Matching Dating App";
+                const btn = document.createElement('button');
+                btn.className = "drawer-btn";
+                btn.innerHTML = `Search for a companion matching network profile <span>Free Search</span>`;
+                btn.onclick = () => runDatingSearch();
+                list.appendChild(btn);
+            }
+
+            document.getElementById('menu-overlay-drawer').style.display = "flex";
+        }
+
+        function closeDrawer() {
+            document.getElementById('menu-overlay-drawer').style.display = "none";
+        }
+        function closeDrawerOutside(e) {
+            if (e.target.id === "menu-overlay-drawer") closeDrawer();
+        }
+
+        /* MENU UTILITY RESOLUTIONS MECHANICS */
+        function applyForJob(j) {
+            closeDrawer();
+            if (smarts < j.minSmarts) {
+                writeLog(`Application rejected. You lack the minimum smarts required for the ${j.name} career line.`, "bad");
+            } else {
+                jobTitle = j.name;
+                jobSalary = j.salary;
+                writeLog(`Hired! You started work as a ${j.name} making $${j.salary.toLocaleString()}/year.`, "good");
+            }
+            syncDashboard();
+        }
+
+        function attemptCrime(c) {
+            closeDrawer();
+            if (rand(1, 100) <= c.successRate) {
+                bank += c.pay;
+                writeLog(`Crime successful! You secured clean profit capital looting value totaling +$${c.pay}.`, "good");
+            } else {
+                if (c.pay > 5000) { bank -= 2000; health -= 10; } else { health -= 15; }
+                writeLog(`Crime failed! ${c.failMsg}`, "bad");
+            }
+            syncDashboard();
+        }
+
+        function runDoctorVisit() {
+            closeDrawer();
+            if (bank < 100) {
+                writeLog("Insufficient bank funds asset value to register doctor consultation parameters.", "bad");
+                return;
+            }
+            bank -= 100;
+            health += 25;
+            happy += 10;
+            writeLog("The doctor ran diagnostics and treated your conditions smoothly. Health +25.", "good");
+            syncDashboard();
+        }
+
+        function runDatingSearch() {
+            closeDrawer();
+            if (looks >= 50) {
+                happy += 20;
+                writeLog("Match found! Your appearance look score is high enough to lock in an active date relationship.", "good");
+            } else {
+                happy -= 15;
+                writeLog("No matches found. Profiles skipped your connection due to low physical appearance metrics scores.", "bad");
+            }
+            syncDashboard();
+        }
+
+        function killCharacter(reason) {
+            isDead = true;
+            writeLog(`🪦 DECEASED at age ${age} due to ${reason}`, "death");
+            
+            const mainBtn = document.getElementById('master-age-btn');
+            mainBtn.innerText = "Simulate New Life";
+            mainBtn.setAttribute("onclick", "returnToStartMenu()");
+            syncDashboard();
+        }
+
+        function returnToStartMenu() {
+            document.getElementById('view-gameplay').classList.remove('active');
+            document.getElementById('view-startup').classList.add('active');
+        }
+
+        function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    </script>
+</body>
+</html>
